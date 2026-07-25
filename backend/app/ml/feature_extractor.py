@@ -6,5 +6,4 @@ def extract_features(url: str):
         "num_hyphens": url.count("-"),
         "num_digits": sum(c.isdigit() for c in url)
     }
-
     return features
