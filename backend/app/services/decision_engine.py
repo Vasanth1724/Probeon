@@ -166,7 +166,7 @@ def generate_trust_report(
         final_decision, risk_level = "Likely Phishing", "High"
 
     elif impersonating and impersonation["type"] != "brand_in_path":
-        if age is None or age < 365 or ml_phishing:
+        if impersonation.get("strong") or age is None or age < 365 or ml_phishing:
             final_decision, risk_level = "Likely Phishing", "High"
         else:
             final_decision, risk_level = "Needs Review", "Medium"

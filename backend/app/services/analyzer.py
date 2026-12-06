@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor, wait
 
 import pandas as pd
 
-from app.core.url_security import validate_url
+from app.core.url_security import UrlRejected, validate_url
 from app.ml.feature_extractor import extract_features, extract_path_signals
 from app.ml.model_loader import model, feature_columns
 from app.services.brand_check import find_impersonation
@@ -37,8 +37,12 @@ def analyze_website(url: str):
     target = validate_url(url)
 
     # 1. Features (host-only for the model, path signals for rules)
-    features = extract_features(target.url)
-    path_signals = extract_path_signals(target.url)
+    try:
+        features = extract_features(target.url)
+        path_signals = extract_path_signals(target.url)
+    except ValueError:
+        # A URL that passed validation but cannot be read the way the model needs.
+        raise UrlRejected("invalid_url", "This URL could not be analyzed.")
 
     # 2. ML prediction
     X = pd.DataFrame([features])

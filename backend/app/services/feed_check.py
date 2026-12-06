@@ -30,18 +30,63 @@ _state = {"hashes": frozenset(), "init": False, "refreshing": False}
 _lock = threading.Lock()
 
 
+# These rules copy what Chrome's URL parser does, so the extension (JavaScript) and the
+# server (Python) compute the SAME key for the same address. The shared test vectors in
+# tests/url_parity_vectors.json check this in both languages.
+_PATH_ENCODE = {" ": "%20", '"': "%22", "<": "%3C", ">": "%3E", "`": "%60", "{": "%7B", "}": "%7D"}
+_DOT = {".", "%2e"}
+_DOTDOT = {"..", ".%2e", "%2e.", "%2e%2e"}
+
+
+def _canon_host(host: str) -> str:
+    host = host.lower().rstrip(".")
+    if host.isascii():
+        return host
+    try:
+        import idna
+        return idna.encode(host, uts46=True).decode("ascii")
+    except Exception:
+        try:
+            return host.encode("idna").decode("ascii")
+        except UnicodeError:
+            return host
+
+
+def _canon_path(path: str) -> str:
+    segments = []
+    for seg in path.replace("\\", "/").split("/"):
+        low = seg.lower()
+        if low in _DOT:
+            continue
+        if low in _DOTDOT:
+            if len(segments) > 1:
+                segments.pop()
+            continue
+        segments.append(seg)
+    out = []
+    for ch in "/".join(segments):
+        if ch in _PATH_ENCODE:
+            out.append(_PATH_ENCODE[ch])
+        elif ord(ch) < 0x80:
+            out.append(ch)
+        else:
+            out.append("".join("%%%02X" % b for b in ch.encode("utf-8", "replace")))
+    return "".join(out)
+
+
 def _norm(url: str):
     """(host, host+path) with scheme, www, query and fragment removed."""
     try:
         p = urlsplit(url.strip() if "://" in url else "https://" + url.strip())
+        host = _canon_host(p.hostname or "")
+        path = p.path
     except ValueError:
         return None, None
-    host = (p.hostname or "").lower().rstrip(".")
     if host.startswith("www."):
         host = host[4:]
     if not host:
         return None, None
-    return host, host + p.path.rstrip("/")
+    return host, host + _canon_path(path).rstrip("/")
 
 
 def _h(kind: str, value: str) -> str:

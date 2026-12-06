@@ -17,6 +17,8 @@ def normalize_url(url: str) -> str:
         host = host[4:]
     path = p.path.rstrip("/")
     query = f"?{p.query}" if p.query else ""
+    if ":" in host:                      # IPv6 literal: the brackets must stay in a URL
+        host = f"[{host}]"
     return f"https://{host}{path}{query}"
 
 

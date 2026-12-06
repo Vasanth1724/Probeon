@@ -10,6 +10,7 @@ Only used when the registered domain is not in the Tranco top 100k, so the real
 paypal.com, amazon.jobs, etc. can never trigger it.
 """
 import re
+import unicodedata
 
 import tldextract
 
@@ -49,6 +50,28 @@ def _build():
     _ready = True
 
 
+# Look-alike letters from other alphabets (Cyrillic, Greek, ...) -> the Latin letter they imitate.
+_CONFUSABLES = str.maketrans({
+    "\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p", "\u0441": "c", "\u0443": "y",
+    "\u0445": "x", "\u0456": "i", "\u0455": "s", "\u0458": "j", "\u0501": "d", "\u04bb": "h",
+    "\u0391": "a", "\u0392": "b", "\u0395": "e", "\u0397": "h", "\u0399": "i", "\u039a": "k",
+    "\u039c": "m", "\u039d": "n", "\u039f": "o", "\u03a1": "p", "\u03a4": "t", "\u03a5": "y",
+    "\u03b1": "a", "\u03bf": "o", "\u03c1": "p", "\u03bd": "v", "\u03b9": "i", "\u03ba": "k",
+    "\u0131": "i", "\u0261": "g", "\u217c": "l", "\u01c0": "l",
+})
+
+
+def _skeleton(label: str) -> str:
+    """Decode punycode (xn--...) and fold look-alike letters to Latin."""
+    label = label.lower()
+    if label.startswith("xn--"):
+        try:
+            label = label.encode("ascii").decode("idna")
+        except (UnicodeError, ValueError):
+            return label
+    return unicodedata.normalize("NFKC", label).translate(_CONFUSABLES)
+
+
 def _distance_is_one(a: str, b: str) -> bool:
     """True if a and b differ by exactly one insert, delete or substitution."""
     if a == b or abs(len(a) - len(b)) > 1:
@@ -74,6 +97,14 @@ def find_impersonation(url: str):
     own = f"{ext.domain}.{ext.suffix}".lower()
     own_label = ext.domain.lower()
 
+    # 0) the brand's real domain spelled out in a subdomain: paypal.com.evil.xyz
+    sub_text = ext.subdomain.lower()
+    if sub_text:
+        for dom in set(_brands.values()):
+            if dom != own and (dom in sub_text or dom.replace(".", "-") in sub_text):
+                return {"type": "brand_in_subdomain", "brand": dom, "strong": True,
+                        "detail": f"'{dom}' is written inside the subdomain of {own}"}
+
     # 1) brand used as a subdomain of someone else's domain
     for token in re.split(r"[.\-_]", ext.subdomain.lower()):
         if token in _brands and _brands[token] != own:
@@ -89,6 +120,12 @@ def find_impersonation(url: str):
         if len(label) >= 6 and label in own_label and dom != own:
             return {"type": "brand_in_domain", "brand": dom,
                     "detail": f"'{label}' is embedded in the domain name {own}"}
+
+    # 2b) look-alike letters from another alphabet: pаypal.com (Cyrillic а)
+    skel = _skeleton(own_label)
+    if skel != own_label and skel in _brands and _brands[skel] != own:
+        return {"type": "homograph", "brand": _brands[skel], "strong": True,
+                "detail": f"{own} uses look-alike letters from another alphabet to imitate {_brands[skel]}"}
 
     # 3a) look-alike characters: rn->m, vv->w, 1->l, 0->o, 5->s
     folded = own_label.replace("rn", "m").replace("vv", "w")
