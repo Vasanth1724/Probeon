@@ -1,0 +1,13 @@
+# Render Blueprint: Render -> New -> Blueprint -> pick this repo -> Apply
+services:
+  - type: web
+    name: probeon-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free              # change to a paid plan before real users arrive
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: PROBEON_RATE
+        value: 60/minute

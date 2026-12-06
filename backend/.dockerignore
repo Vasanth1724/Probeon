@@ -1,0 +1,22 @@
+venv/
+.venv/
+**/__pycache__/
+*.pyc
+.env
+.git
+*.zip
+*.log
+tests/
+tools/
+audit_*.py
+check*.py
+debug_*.py
+evaluate.py
+server.log
+debug_progress.txt
+# training data is not needed to serve predictions
+app/ml/dataset/*
+!app/ml/dataset/tranco.csv
+app/ml/enrich_dataset.py
+app/ml/create_training_dataset.py
+app/ml/train_model.py

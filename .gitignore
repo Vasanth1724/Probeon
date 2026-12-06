@@ -1,0 +1,16 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+*.log
+*.zip
+.pytest_cache/
+node_modules/
+debug_progress.txt
+.DS_Store
+# big or generated data (the trimmed tranco.csv IS needed and is kept)
+backend/app/ml/dataset/*.csv
+!backend/app/ml/dataset/tranco.csv
+backend/app/ml/dataset/openphish.*
+extension/data/lists.json.bak
