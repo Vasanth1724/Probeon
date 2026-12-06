@@ -11,6 +11,7 @@ It only sends URL TEXT to your own API. It never opens the sites in a browser.
 Do NOT click or visit the URLs it prints.
 """
 import csv
+import os
 import json
 import random
 import sys
@@ -19,9 +20,20 @@ import urllib.error
 import urllib.request
 from collections import Counter
 
-API = "http://127.0.0.1:8000/analyze"
+API = os.environ.get("PROBEON_API", "http://127.0.0.1:8000").rstrip("/") + "/analyze"
 FEED = "https://openphish.com/feed.txt"
 TRANCO = "app/ml/dataset/tranco.csv"
+
+
+def find_tranco():
+    """Find tranco.csv whether the script is run from backend/ or backend/tools/."""
+    from pathlib import Path
+    here = Path(__file__).resolve().parent
+    for base in [Path.cwd(), here, *here.parents]:
+        if (base / TRANCO).exists():
+            return str(base / TRANCO)
+    sys.exit(f"Cannot find {TRANCO}. Run this from the backend folder:  python tools/evaluate.py")
+
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 50
 
 
@@ -75,7 +87,7 @@ random.seed(1)
 phish = run("phishing", random.sample(feed, min(N, len(feed))))
 
 # ---- legitimate set: Tranco ranks 1000-5000 ----
-with open(TRANCO, newline="") as f:
+with open(find_tranco(), newline="") as f:
     rows = [(int(r[0]), r[1]) for r in csv.reader(f) if r and r[0].isdigit()]
 pool = ["https://" + d for rank, d in rows if 1000 <= rank <= 5000]
 legit = run("legitimate", random.sample(pool, min(N, len(pool))))

@@ -96,41 +96,44 @@ def find_impersonation(url: str):
     ext = _extract(host)
     own = f"{ext.domain}.{ext.suffix}".lower()
     own_label = ext.domain.lower()
+    # On a hosting platform (onrender.com, github.io ...) the platform's own name inside a
+    # site's name is not an imitation; abuse of the platform is handled by shared_hosting.
+    platform = ext.suffix.lower()
 
     # 0) the brand's real domain spelled out in a subdomain: paypal.com.evil.xyz
     sub_text = ext.subdomain.lower()
     if sub_text:
         for dom in set(_brands.values()):
-            if dom != own and (dom in sub_text or dom.replace(".", "-") in sub_text):
+            if dom not in (own, platform) and (dom in sub_text or dom.replace(".", "-") in sub_text):
                 return {"type": "brand_in_subdomain", "brand": dom, "strong": True,
                         "detail": f"'{dom}' is written inside the subdomain of {own}"}
 
     # 1) brand used as a subdomain of someone else's domain
     for token in re.split(r"[.\-_]", ext.subdomain.lower()):
-        if token in _brands and _brands[token] != own:
+        if token in _brands and _brands[token] not in (own, platform):
             return {"type": "brand_in_subdomain", "brand": _brands[token],
                     "detail": f"'{token}' appears in the subdomain of {own}"}
 
     # 2) brand inside the registered domain name
     for token in re.split(r"[\-_]", own_label) + [own_label]:
-        if token in _brands and _brands[token] != own:
+        if token in _brands and _brands[token] not in (own, platform):
             return {"type": "brand_in_domain", "brand": _brands[token],
                     "detail": f"'{token}' appears in the domain name {own}"}
     for label, dom in _brands.items():
-        if len(label) >= 6 and label in own_label and dom != own:
+        if len(label) >= 6 and label in own_label and dom not in (own, platform):
             return {"type": "brand_in_domain", "brand": dom,
                     "detail": f"'{label}' is embedded in the domain name {own}"}
 
     # 2b) look-alike letters from another alphabet: pаypal.com (Cyrillic а)
     skel = _skeleton(own_label)
-    if skel != own_label and skel in _brands and _brands[skel] != own:
+    if skel != own_label and skel in _brands and _brands[skel] not in (own, platform):
         return {"type": "homograph", "brand": _brands[skel], "strong": True,
                 "detail": f"{own} uses look-alike letters from another alphabet to imitate {_brands[skel]}"}
 
     # 3a) look-alike characters: rn->m, vv->w, 1->l, 0->o, 5->s
     folded = own_label.replace("rn", "m").replace("vv", "w")
     folded = folded.translate(str.maketrans("10 5", "lo s")).replace(" ", "")
-    if folded != own_label and folded in _brands and _brands[folded] != own:
+    if folded != own_label and folded in _brands and _brands[folded] not in (own, platform):
         return {"type": "typosquat", "brand": _brands[folded],
                 "detail": f"{own} uses look-alike characters to imitate {_brands[folded]}"}
 
