@@ -14,3 +14,4 @@ backend/app/ml/dataset/*.csv
 !backend/app/ml/dataset/tranco.csv
 backend/app/ml/dataset/openphish.*
 extension/data/lists.json.bak
+*.bak
