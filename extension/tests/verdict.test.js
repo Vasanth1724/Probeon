@@ -54,3 +54,9 @@ test("a good server result is used unchanged", () => {
   const good = { final_decision: "Likely Legitimate", tranco_rank: 5 };
   assert.strictEqual(effective(good), good);
 });
+
+test("a site the user trusts is never escalated by page checks", () => {
+  const r = combine({ final_decision: "Likely Legitimate", tranco_rank: null, trusted_by_user: true }, fakeLogin);
+  assert.strictEqual(r.decision, "Likely Legitimate");
+  assert.strictEqual(r.extra.length, 0);
+});

@@ -3,20 +3,41 @@
 <head>
   <meta charset="utf-8">
   <style>
-    body { width: 340px; margin: 0; font: 13px system-ui, sans-serif; color: #111; }
+    :root { color-scheme: light dark; }
+    body { width: 360px; margin: 0; font: 13px/1.4 system-ui, sans-serif; }
     #head { padding: 14px 16px; color: #fff; background: #6b7280; }
-    #decision { font-size: 18px; font-weight: 700; }
+    #brand { font-size: 11px; opacity: .85; letter-spacing: .04em; text-transform: uppercase; }
+    #decision { font-size: 20px; font-weight: 700; margin-top: 2px; }
     #host { font-size: 12px; opacity: .9; word-break: break-all; margin-top: 2px; }
-    #body { padding: 12px 16px; }
-    ul { padding-left: 18px; margin: 8px 0; }
+    #body { padding: 12px 16px 6px; }
+    #advice { font-weight: 600; margin-bottom: 8px; }
+    .warn { background: #fef2f2; color: #7f1d1d; border: 1px solid #fecaca; border-radius: 6px; padding: 8px; margin-bottom: 8px; }
+    details { margin: 8px 0; }
+    summary { cursor: pointer; font-weight: 600; }
+    ul { padding-left: 18px; margin: 6px 0; }
     li { margin-bottom: 5px; }
-    .note { color: #555; font-size: 11px; margin-top: 8px; }
-    button { margin-top: 10px; padding: 6px 12px; border: 1px solid #ccc; border-radius: 6px; background: #f5f5f5; cursor: pointer; }
+    .note { opacity: .7; font-size: 11px; margin-top: 8px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 6px; }
+    button { padding: 6px 10px; border: 1px solid #9ca3af; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; font: inherit; }
+    button:hover { background: rgba(127,127,127,.15); }
+    #foot { padding: 8px 16px 12px; border-top: 1px solid rgba(127,127,127,.3); display: flex; align-items: center; gap: 6px; }
+    #foot .spacer { flex: 1; }
+    button.link { border: 0; padding: 0; text-decoration: underline; opacity: .75; font-size: 12px; }
+    button.link:hover { background: transparent; opacity: 1; }
   </style>
 </head>
 <body>
-  <div id="head"><div id="decision">Checking...</div><div id="host"></div></div>
-  <div id="body"><div id="detail"></div><button id="recheck">Check again</button></div>
+  <div id="head"><div id="brand">Probeon</div><div id="decision">Checking...</div><div id="host"></div></div>
+  <div id="body">
+    <div id="advice"></div>
+    <div id="detail"></div>
+    <div class="row">
+      <button id="recheck" hidden>Check again</button>
+      <button id="trust" hidden>Trust this site</button>
+    </div>
+  </div>
+  <div id="foot"><input type="checkbox" id="pause"><label for="pause">Pause Probeon</label>
+    <span class="spacer"></span><button id="report" class="link">Report a mistake</button></div>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -18,7 +18,7 @@
   // Must match feed_check._norm() on the server: no scheme, no "www.", no query/fragment.
   function normalize(urlStr) {
     const u = new URL(urlStr);
-    const host = u.hostname.toLowerCase().replace(/\.$/, "").replace(/^www\./, "");
+    const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "").replace(/^www\./, "");
     return { host, key: host + u.pathname.replace(/\/+$/, ""), protocol: u.protocol };
   }
 

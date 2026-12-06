@@ -7,7 +7,7 @@
   function combine(result, signals) {
     const extra = [];
     let decision = result.final_decision;
-    if (!signals) return { decision, extra };
+    if (!signals || result.trusted_by_user) return { decision, extra };
 
     const ranked = result.tranco_rank !== null && result.tranco_rank !== undefined;
     if (ranked) return { decision, extra };    // popular, long-established site: trust the server

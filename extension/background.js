@@ -61,11 +61,26 @@ async function getCache(key) {
   return hit && Date.now() - hit.time < CACHE_MS ? hit.result : null;
 }
 
+async function getSettings() {
+  const s = await chrome.storage.local.get(["paused", "trusted"]);
+  return { paused: !!s.paused, trusted: s.trusted || [] };
+}
+
 async function checkUrl(rawUrl, force = false) {
   const url = cleanUrl(rawUrl);
   if (!url) return { error: "not_checkable" };
+  const settings = await getSettings();
+  if (settings.paused) return { error: "paused" };
   await ensureLocal();
   const local = await self.Local.decide(rawUrl);       // full URL stays on this device
+  if (local && local.final_decision === "Likely Phishing") return local;   // reported URLs beat "trust"
+  if (settings.trusted.includes(new URL(rawUrl).hostname.toLowerCase())) {
+    return {
+      final_decision: "Likely Legitimate", tranco_rank: null, local: true, trusted_by_user: true,
+      trust_report: { trust_score: null, risk_level: "Low", unverified_checks: [],
+        reasons: ["You marked this site as trusted."] },
+    };
+  }
   if (local) return local;
   const key = "r:" + url;
   if (!force) {
@@ -122,7 +137,11 @@ function showBanner(message) {
   close.textContent = "Dismiss";
   close.style.cssText = "background:#fff;color:#dc2626;border:0;border-radius:4px;padding:4px 10px;cursor:pointer";
   close.onclick = () => bar.remove();
-  bar.append(text, close);
+  const leave = document.createElement("button");
+  leave.textContent = "Leave this page";
+  leave.style.cssText = "background:#7f1d1d;color:#fff;border:1px solid #fff;border-radius:4px;padding:4px 10px;cursor:pointer;font-weight:600";
+  leave.onclick = () => window.location.replace("about:blank");
+  bar.append(text, leave, close);
   document.documentElement.appendChild(bar);
 }
 
@@ -130,6 +149,7 @@ function showBanner(message) {
 async function refresh(tabId) {
   const t = await getTab(tabId);
   if (!t.result) return null;                      // server answer not in yet
+  if (t.result.error === "paused") { setBadge(tabId, null); return null; }
   const r = self.Verdict.effective(t.result);
   const combined = self.Verdict.combine(r, t.signals);
   if (r.offline && combined.extra.length === 0) { setBadge(tabId, null); return null; }
@@ -141,7 +161,7 @@ async function refresh(tabId) {
       reasons[0] || "";
     chrome.scripting.executeScript({
       target: { tabId }, func: showBanner,
-      args: ["Probeon warning: this site looks like phishing. " + why],
+      args: ["Probeon warning: this page looks like phishing. Do not enter passwords or personal information. " + why],
     }).catch(() => {});
     await setTab(tabId, { bannerFor: combined.decision + combined.extra.join() });
   }
@@ -182,6 +202,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     (async () => {
       const result = await checkUrl(msg.url, !!msg.force);
       if (msg.tabId !== undefined) await setTab(msg.tabId, { result });
+      if (result.error === "paused") { if (msg.tabId !== undefined) setBadge(msg.tabId, null); sendResponse(result); return; }
       const t = msg.tabId !== undefined ? await getTab(msg.tabId) : {};
       const r = self.Verdict.effective(result);
       const combined = self.Verdict.combine(r, t.signals);
@@ -191,4 +212,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     })();
     return true;   // async response
   }
+});
+
+// First install: explain in plain words what the extension does and sends.
+chrome.runtime.onInstalled.addListener((details) => {
+  if (details.reason === "install") chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
 });

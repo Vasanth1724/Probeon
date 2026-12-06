@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Welcome to Probeon</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { max-width: 640px; margin: 40px auto; padding: 0 20px; font: 16px/1.55 system-ui, sans-serif; }
+    h1 { margin-bottom: 4px; }
+    .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; }
+    li { margin-bottom: 8px; }
+    .box { border: 1px solid rgba(127,127,127,.4); border-radius: 8px; padding: 4px 16px; margin: 18px 0; }
+  </style>
+</head>
+<body>
+  <h1>Welcome to Probeon</h1>
+  <p>Probeon checks the websites you open and tells you if they look safe or like phishing.
+     Look at the small badge on the Probeon icon in the toolbar.</p>
+
+  <div class="box">
+    <ul style="list-style:none;padding-left:0">
+      <li><span class="dot" style="background:#16a34a"></span><b>OK</b>: likely safe. No warning signs found.</li>
+      <li><span class="dot" style="background:#d97706"></span><b>!</b>: be careful. We could not confirm the site is trustworthy.</li>
+      <li><span class="dot" style="background:#dc2626"></span><b>X</b>: likely phishing. Do not enter passwords or personal information.</li>
+      <li><span class="dot" style="background:#6b7280"></span><b>?</b>: not enough information to say.</li>
+    </ul>
+  </div>
+
+  <h2>What is checked, and what is sent</h2>
+  <ul>
+    <li><b>Popular websites</b> and websites already reported as phishing are checked <b>on your computer</b>. Nothing is sent anywhere.</li>
+    <li><b>Unknown websites</b>: their address (without the part after a "?" or "#") is sent to the Probeon server, which looks up
+        the domain's age and certificate. The server does not store the addresses you visit.</li>
+    <li><b>Pages that ask for a password</b> are examined inside your browser to see if they imitate a well-known brand.
+        The page's contents never leave your computer.</li>
+  </ul>
+
+  <h2>It can be wrong</h2>
+  <p>No tool catches every phishing site, and sometimes a safe site is flagged. Use the <b>Report a mistake</b> button in the
+     popup, or <b>Trust this site</b> if you are sure. You can pause Probeon at any time from the popup.</p>
+</body>
+</html>
