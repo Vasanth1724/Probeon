@@ -1,7 +1,8 @@
 // Probeon Trust Check - background service worker
 importScripts("verdict.js", "local.js");
 
-const API_BASE = "http://127.0.0.1:8000";   // change to your deployed HTTPS API later
+// Beta server (Render free plan). For a local test server use "http://127.0.0.1:8000".
+const API_BASE = "https://https-probeon-onrender-com.onrender.com";
 const CACHE_MS = 10 * 60 * 1000;
 
 const STYLES = {
@@ -11,8 +12,8 @@ const STYLES = {
   "Insufficient Data": { text: "?",  color: "#6b7280" },
 };
 
-// Privacy: send only origin + path. The query string and #fragment can hold
-// tokens, session ids or search terms, so they are never sent.
+// A page address is valid for checking only if it is http(s). What is actually SENT to the
+// server is reduced further by Local.serverUrl(): the site name only, never the page path.
 function cleanUrl(raw) {
   try {
     const u = new URL(raw);
@@ -67,8 +68,10 @@ async function getSettings() {
 }
 
 async function checkUrl(rawUrl, force = false) {
-  const url = cleanUrl(rawUrl);
-  if (!url) return { error: "not_checkable" };
+  if (!cleanUrl(rawUrl)) return { error: "not_checkable" };
+  const url = self.Local.serverUrl(rawUrl);          // site only: this is all the server ever sees
+  // Never judge Probeon's own server (its /docs page would otherwise be checked like any site).
+  try { if (new URL(rawUrl).origin === new URL(API_BASE).origin) return { error: "not_checkable" }; } catch {}
   const settings = await getSettings();
   if (settings.paused) return { error: "paused" };
   await ensureLocal();
@@ -214,7 +217,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 });
 
+// The free server sleeps when idle. A quick request at browser start wakes it, so it is
+// ready by the time you open an unknown site. Nothing about you is sent.
+function wakeServer() { fetch(API_BASE + "/", { signal: AbortSignal.timeout(90000) }).catch(() => {}); }
+chrome.runtime.onStartup.addListener(wakeServer);
+
 // First install: explain in plain words what the extension does and sends.
 chrome.runtime.onInstalled.addListener((details) => {
+  wakeServer();
   if (details.reason === "install") chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
 });

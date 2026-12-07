@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Probeon Trust Check",
-  "version": "0.4.1",
+  "version": "0.6.0",
   "description": "Checks every website you open and tells you if it looks legitimate or like phishing.",
   "permissions": ["storage", "scripting"],
-  "host_permissions": ["http://127.0.0.1:8000/*", "http://*/*", "https://*/*"],
+  "host_permissions": ["http://127.0.0.1:8000/*", "https://https-probeon-onrender-com.onrender.com/*", "http://*/*", "https://*/*"],
   "background": { "service_worker": "background.js" },
   "content_scripts": [
     { "matches": ["http://*/*", "https://*/*"], "js": ["content.js"], "run_at": "document_idle" }

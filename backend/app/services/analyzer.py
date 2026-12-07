@@ -2,11 +2,13 @@ import logging
 from concurrent.futures import ThreadPoolExecutor, wait
 
 import pandas as pd
+import tldextract
 
 from app.core.url_security import UrlRejected, validate_url
 from app.ml.feature_extractor import extract_features, extract_path_signals
 from app.ml.model_loader import model, feature_columns
 from app.services.brand_check import find_impersonation
+from app.services.cache import TTLCache
 from app.services.decision_engine import generate_trust_report
 from app.services.feed_check import lookup as feed_lookup
 from app.services.shared_hosting import check_shared_hosting
@@ -18,6 +20,43 @@ logger = logging.getLogger("probeon")
 
 LOOKUP_TIMEOUT = 12  # seconds for WHOIS/RDAP and SSL together
 _executor = ThreadPoolExecutor(max_workers=8)
+
+# Registries rate-limit shared hosts, and these answers change slowly, so keep them a while.
+# Only the domain name is a key; nothing about the visitor is stored.
+_whois_cache = TTLCache(ttl=24 * 3600)
+_ssl_cache = TTLCache(ttl=6 * 3600)
+FAILURE_TTL = 5 * 60            # failed lookups are remembered briefly, so a bad host is not hammered
+
+
+def _registered_domain(host: str) -> str:
+    ext = tldextract.extract(host)
+    return getattr(ext, "top_domain_under_public_suffix", None) or host
+
+
+def _whois_cached(url: str, host: str):
+    key = _registered_domain(host)
+    hit = _whois_cache.get(key)
+    if hit is not None:
+        return hit
+    try:
+        result = get_whois_info(url)
+    except Exception as e:
+        result = {"error": f"WHOIS lookup failed ({type(e).__name__})."}
+    failed = "error" in result or result.get("status") == "unavailable"
+    _whois_cache.set(key, result, FAILURE_TTL if failed else None)
+    return result
+
+
+def _ssl_cached(url: str, ip: str, host: str):
+    hit = _ssl_cache.get(host)
+    if hit is not None:
+        return hit
+    try:
+        result = get_ssl_info(url, ip)
+    except Exception as e:
+        result = {"error": f"SSL lookup failed ({type(e).__name__})."}
+    _ssl_cache.set(host, result, FAILURE_TTL if "error" in result else None)
+    return result
 
 
 def _collect(future, name):
@@ -71,12 +110,12 @@ def analyze_website(url: str):
                         "note": "Not looked up: URL is already reported as phishing."}
         ssl_result = {"error": "Not contacted: URL is already reported as phishing."}
     else:
-        whois_future = None if shared else _executor.submit(get_whois_info, target.url)
+        whois_future = None if shared else _executor.submit(_whois_cached, target.url, target.hostname)
         ssl_future = None
         if target.resolves:
             # Always test port 443 on the host, even for http:// URLs.
             ssl_future = _executor.submit(
-                get_ssl_info, f"https://{target.hostname}", target.ips[0]
+                _ssl_cached, f"https://{target.hostname}", target.ips[0], target.hostname
             )
         pending = [f for f in (whois_future, ssl_future) if f is not None]
         if pending:

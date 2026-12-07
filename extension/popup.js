@@ -11,7 +11,7 @@ const LABELS = {
 const ERRORS = {
   not_checkable: "This page can't be checked (browser page, local address or unsupported URL).",
   rate_limited: "Too many checks in a short time. Wait a minute and try again.",
-  api_unreachable: "Can't reach the Probeon server right now. Popular sites are still checked on your device.",
+  api_unreachable: "The Probeon server is not answering. It may be waking up, so try again in a minute. Popular sites are still checked on your device.",
   server_error: "The Probeon server returned an error.",
   paused: "Probeon is paused. Untick the box below to turn it back on.",
 };

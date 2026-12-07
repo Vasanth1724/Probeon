@@ -77,7 +77,15 @@
     };
   }
 
-  const api = { load, setFeed, decide, normalize, sha256, _state: state };
+  // What is sent to the server: only the site (scheme + host), never the page path or query.
+  // Exception: sites where each page belongs to a different owner and the path IS the site.
+  const PATH_HOSTS = new Set(["sites.google.com"]);
+  function serverUrl(rawUrl) {
+    const u = new URL(rawUrl);
+    return PATH_HOSTS.has(u.hostname.toLowerCase()) ? u.origin + u.pathname : u.origin + "/";
+  }
+
+  const api = { load, setFeed, decide, normalize, sha256, serverUrl, _state: state };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Local = api;
 })(typeof self !== "undefined" ? self : this);

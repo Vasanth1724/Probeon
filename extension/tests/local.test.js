@@ -50,3 +50,9 @@ test("lists not loaded: always null", async () => {
   assert.strictEqual(await Local.decide("https://github.com"), null);
   Local._state.ready = true;
 });
+
+test("only the site name is sent to the server, never the path or query", () => {
+  assert.strictEqual(Local.serverUrl("https://shop.example.com/orders/123?token=abc#x"), "https://shop.example.com/");
+  assert.strictEqual(Local.serverUrl("http://example.com:8080/a/b"), "http://example.com:8080/");
+  assert.strictEqual(Local.serverUrl("https://sites.google.com/view/my-site?x=1"), "https://sites.google.com/view/my-site");
+});
