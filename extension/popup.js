@@ -85,7 +85,13 @@ function render(result, url, s) {
 
   if (result.local) add(detail, "div", "Checked on your device. Nothing was sent to any server.", "note");
   if (result.offline) {
-    add(detail, "div", "The Probeon server could not check this address (" + result.server_error +
+    const WHY = {
+      not_checkable: "it is a local or unsupported address",
+      api_unreachable: "the server did not answer",
+      rate_limited: "too many checks in a short time",
+      server_error: "the server had a problem",
+    };
+    add(detail, "div", "The Probeon server could not check this address (" + (WHY[result.server_error] || "no answer") +
         "), so only the page's own contents were checked.", "note");
   }
 }

@@ -1,5 +1,5 @@
 // Probeon Trust Check - background service worker
-importScripts("verdict.js", "local.js");
+importScripts("verdict.js", "local.js", "banner.js");
 
 // Beta server (Render free plan). For a local test server use "http://127.0.0.1:8000".
 const API_BASE = "https://https-probeon-onrender-com.onrender.com";
@@ -124,30 +124,6 @@ function setBadge(tabId, decision) {
   chrome.action.setBadgeBackgroundColor({ tabId, color: style.color });
 }
 
-// Runs inside the web page (must be self-contained).
-function showBanner(message) {
-  const old = document.getElementById("probeon-banner");
-  if (old) old.remove();
-  const bar = document.createElement("div");
-  bar.id = "probeon-banner";
-  bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#dc2626;" +
-    "color:#fff;font:14px system-ui,sans-serif;padding:10px 16px;display:flex;gap:12px;" +
-    "align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.3)";
-  const text = document.createElement("span");
-  text.style.flex = "1";
-  text.textContent = message;
-  const close = document.createElement("button");
-  close.textContent = "Dismiss";
-  close.style.cssText = "background:#fff;color:#dc2626;border:0;border-radius:4px;padding:4px 10px;cursor:pointer";
-  close.onclick = () => bar.remove();
-  const leave = document.createElement("button");
-  leave.textContent = "Leave this page";
-  leave.style.cssText = "background:#7f1d1d;color:#fff;border:1px solid #fff;border-radius:4px;padding:4px 10px;cursor:pointer;font-weight:600";
-  leave.onclick = () => window.location.replace("about:blank");
-  bar.append(text, leave, close);
-  document.documentElement.appendChild(bar);
-}
-
 // Combine server result and page signals, update badge and warning bar.
 async function refresh(tabId) {
   const t = await getTab(tabId);
@@ -157,16 +133,17 @@ async function refresh(tabId) {
   const combined = self.Verdict.combine(r, t.signals);
   if (r.offline && combined.extra.length === 0) { setBadge(tabId, null); return null; }
   setBadge(tabId, combined.decision);
-  if (combined.decision === "Likely Phishing" && t.bannerFor !== combined.decision + combined.extra.join()) {
+  if (combined.decision === "Likely Phishing") {
+    // The banner function is idempotent and remembers a dismissal per page load, so it is safe to
+    // call on every update. (A tracked "already shown" flag broke after a page reload.)
     const reasons = (r.trust_report && r.trust_report.reasons) || [];
     const why = combined.extra[0] ||
       reasons.find((r) => r.startsWith("Reported as phishing") || r.startsWith("Possible impersonation")) ||
       reasons[0] || "";
     chrome.scripting.executeScript({
-      target: { tabId }, func: showBanner,
+      target: { tabId }, func: self.ProbeonBanner.showBanner,
       args: ["Probeon warning: this page looks like phishing. Do not enter passwords or personal information. " + why],
     }).catch(() => {});
-    await setTab(tabId, { bannerFor: combined.decision + combined.extra.join() });
   }
   return combined;
 }

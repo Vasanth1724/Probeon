@@ -95,3 +95,12 @@ test("a trusted site shows 'Stop trusting this site'", async () => {
     combined: { decision: "Likely Legitimate", extra: [] } } });
   assert.strictEqual(doc.getElementById("trust").textContent, "Stop trusting this site");
 });
+
+test("offline note uses plain words, not error codes", async () => {
+  const { doc } = await open({ url: "http://127.0.0.1:8080/login.html", result: {
+    final_decision: "Insufficient Data", offline: true, server_error: "not_checkable", trust_report: { reasons: [] },
+    combined: { decision: "Needs Review", extra: ["This page asks for a password over an unencrypted (http) connection."] } } });
+  const note = doc.querySelector(".note").textContent;
+  assert.ok(note.includes("local or unsupported address"));
+  assert.ok(!note.includes("not_checkable"));
+});
